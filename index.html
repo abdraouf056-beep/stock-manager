@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StockPro</title>
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/layout.css" />
+  <link rel="stylesheet" href="css/components.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div>
+        <div class="brand">
+          <div class="brand-badge">SP</div>
+          <div>
+            <div class="brand-title">StockPro</div>
+            <div class="brand-sub" data-i18n="brandSub">Gestion de stock</div>
+          </div>
+        </div>
+        <nav class="nav">
+          <button class="nav-btn active" data-view="dashboard" data-i18n="navDashboard">Tableau de bord</button>
+          <button class="nav-btn" data-view="inventory" data-i18n="navInventory">Stock</button>
+          <button class="nav-btn" data-view="pos" data-i18n="navPos">Point de vente (POS)</button>
+          <button class="nav-btn" data-view="reports" data-i18n="navReports">Rapports &amp; Export</button>
+        </nav>
+      </div>
+      <div class="sidebar-footer">
+        <div class="avatar">AR</div>
+        <div>
+          <div style="font-size:0.86rem;font-weight:600;color:#fff;" data-i18n="role">Admin User</div>
+          <div style="font-size:0.74rem;color:#94a3b8;">stockpro.local</div>
+        </div>
+      </div>
+    </aside>
+
+    <div class="main-wrap">
+      <header class="topbar">
+        <div class="search-box">
+          <span>🔍</span>
+          <input type="text" id="global-search" data-i18n-placeholder="globalSearch" placeholder="Rechercher..." />
+          <span class="kbd">Ctrl + K</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <button type="button" id="lang-toggle" class="btn btn-sm">العربية</button>
+          <span class="badge" id="low-stock-badge">0 alertes</span>
+          <div class="avatar">AR</div>
+        </div>
+      </header>
+
+      <main class="main-content">
+        <div class="page-header">
+          <div>
+            <h1 id="page-title" data-i18n="navDashboard">Tableau de bord</h1>
+            <p class="page-sub" data-i18n="pageSub">Suivi en temps réel du stock, des ventes et de la rentabilité.</p>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button id="quick-export-csv" class="btn">⬇ <span data-i18n="exportBtn">Export</span></button>
+            <button id="jump-add-product" class="btn btn-primary" data-i18n="newProductBtn">+ Nouveau produit</button>
+          </div>
+        </div>
+
+        <!-- Tableau de bord -->
+        <section id="view-dashboard" class="view active">
+          <div class="kpi-grid">
+            <div class="card">
+              <div class="kpi-top"><span class="kpi-label" data-i18n="kpiStockValue">Valeur totale du stock</span><span>📈</span></div>
+              <strong class="kpi-value" id="kpi-stock-value">0.00</strong>
+              <span class="kpi-delta delta-up" id="kpi-sales-sub"></span>
+            </div>
+            <div class="card">
+              <div class="kpi-top"><span class="kpi-label" data-i18n="kpiProducts">Articles en stock</span><span>📦</span></div>
+              <strong class="kpi-value" id="kpi-products">0</strong>
+              <span class="kpi-delta delta-up" data-i18n="kpiCatalogSub">Catalogue actif</span>
+            </div>
+            <div class="card">
+              <div class="kpi-top"><span class="kpi-label" data-i18n="kpiLow">Stock faible</span><span>⚠️</span></div>
+              <strong class="kpi-value" id="kpi-low">0</strong>
+              <span class="kpi-delta delta-down" data-i18n="kpiLowSub">À réapprovisionner</span>
+            </div>
+            <div class="card">
+              <div class="kpi-top"><span class="kpi-label" data-i18n="kpiOut">Rupture de stock</span><span>⛔</span></div>
+              <strong class="kpi-value" id="kpi-out">0</strong>
+              <span class="kpi-delta delta-down" id="kpi-profit"></span>
+            </div>
+          </div>
+
+          <div class="analytics-grid">
+            <div class="card">
+              <div class="toolbar">
+                <h3 data-i18n="chartTitle">Valeur du stock dans le temps</h3>
+                <span class="kbd" data-i18n="chartBadge">7 dernières ventes</span>
+              </div>
+              <div id="value-chart" style="margin-top:10px;"></div>
+            </div>
+
+            <div class="card">
+              <h3 data-i18n="donutTitle">État du stock</h3>
+              <div class="donut-wrap">
+                <div id="status-donut"></div>
+                <div id="status-legend" style="flex:1;"></div>
+              </div>
+            </div>
+
+            <div class="card">
+              <h3 data-i18n="lowStockTitle">Articles en stock faible</h3>
+              <div id="low-stock-list" style="margin-top:8px;"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3 data-i18n="recentSales">Dernières factures</h3>
+            <div class="table-wrap">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th data-i18n="colInvoice">N° Facture</th>
+                    <th data-i18n="colDate">Date</th>
+                    <th data-i18n="colTotal">Total</th>
+                    <th data-i18n="colProfit">Bénéfice</th>
+                  </tr>
+                </thead>
+                <tbody id="recent-sales-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- Stock -->
+        <section id="view-inventory" class="view">
+          <div class="card">
+            <h2 id="product-form-title" data-i18n="addProductTitle">Ajouter un produit</h2>
+            <form id="product-form" class="form-grid">
+              <input type="hidden" id="p-id" />
+              <input type="text" id="p-sku" data-i18n-placeholder="phSku" required />
+              <input type="text" id="p-name" data-i18n-placeholder="phName" required />
+              <input type="text" id="p-category" data-i18n-placeholder="phCategory" required />
+              <input type="number" id="p-cost" data-i18n-placeholder="phCost" min="0" step="0.01" required />
+              <input type="number" id="p-price" data-i18n-placeholder="phPrice" min="0" step="0.01" required />
+              <input type="number" id="p-qty" data-i18n-placeholder="phQty" min="0" required />
+              <input type="number" id="p-reorder" data-i18n-placeholder="phReorder" min="0" value="5" required />
+              <button type="submit" class="btn btn-primary" id="save-product-btn" data-i18n="saveBtn">Enregistrer</button>
+              <button type="button" class="btn" id="cancel-edit-btn" style="display:none;" data-i18n="cancelBtn">Annuler</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="tabs-bar">
+              <div class="tabs" id="inventory-tabs">
+                <button class="tab-btn active" data-filter="all" data-i18n="tabAll">Tout le stock</button>
+                <button class="tab-btn" data-filter="ok" data-i18n="tabOk">En stock</button>
+                <button class="tab-btn" data-filter="low" data-i18n="tabLow">Stock faible</button>
+                <button class="tab-btn" data-filter="out" data-i18n="tabOut">Rupture</button>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button type="button" id="load-catalog-btn" class="btn">Catalogue complet</button>
+                <input type="text" id="inv-search" data-i18n-placeholder="phInvSearch" />
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th data-i18n="colSku">SKU</th>
+                    <th data-i18n="colProduct">Produit</th>
+                    <th data-i18n="colCategory">Catégorie</th>
+                    <th data-i18n="colCost">Achat</th>
+                    <th data-i18n="colPrice">Vente</th>
+                    <th data-i18n="colQty">Quantité</th>
+                    <th data-i18n="colStatus">Statut</th>
+                    <th data-i18n="colAction">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="inventory-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- Point de vente -->
+        <section id="view-pos" class="view">
+          <div class="pos-layout">
+            <div class="card">
+              <h2 data-i18n="posAvailable">Produits disponibles</h2>
+              <input type="text" id="pos-search" data-i18n-placeholder="phPosSearch" />
+              <div id="pos-products" class="pos-grid"></div>
+            </div>
+            <div class="card">
+              <h2 data-i18n="cartTitle">Panier actuel</h2>
+              <div id="cart-items"></div>
+              <div class="cart-summary">
+                <div><span data-i18n="totalLabel">Total :</span> <strong id="cart-total">0.00</strong></div>
+                <button id="checkout-btn" class="btn btn-primary full-width" data-i18n="checkoutBtn">Valider la vente</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Rapports -->
+        <section id="view-reports" class="view">
+          <div class="card">
+            <h2 data-i18n="reportsTitle">Rapports &amp; Sauvegarde</h2>
+            <div class="toolbar">
+              <button id="export-products-csv" class="btn btn-primary" data-i18n="exportStockCsv">Exporter Stock CSV</button>
+              <button id="export-sales-csv" class="btn btn-primary" data-i18n="exportSalesCsv">Exporter Ventes CSV</button>
+              <button id="backup-json" class="btn" data-i18n="backupJson">Sauvegarde JSON</button>
+            </div>
+          </div>
+          <div class="card">
+            <h2 data-i18n="movementsTitle">Journal des mouvements de stock</h2>
+            <div class="table-wrap">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th data-i18n="colType">Type</th>
+                    <th data-i18n="colProduct">Produit</th>
+                    <th data-i18n="colQty">Quantité</th>
+                    <th data-i18n="colRef">Référence</th>
+                    <th data-i18n="colDate">Date</th>
+                  </tr>
+                </thead>
+                <tbody id="movements-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- Ticket -->
+        <section id="receipt-area" class="card receipt-box" style="display:none;">
+          <div class="toolbar">
+            <h2 data-i18n="receiptTitle">Ticket de vente</h2>
+            <div>
+              <button id="print-receipt-btn" class="btn btn-primary" data-i18n="printBtn">Imprimer</button>
+              <button id="close-receipt-btn" class="btn" data-i18n="closeBtn">Fermer</button>
+            </div>
+          </div>
+          <div id="receipt-content"></div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
